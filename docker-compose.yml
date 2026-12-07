@@ -1,0 +1,37 @@
+services:
+  nginx:
+    image: webpanorg/nginx:latest
+    ports:
+      - "0.0.0.0:443:443/tcp"
+      - "0.0.0.0:443:443/udp"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+      - ./html:/usr/share/nginx/html:ro
+    networks:
+      - testnet
+
+  client:
+    image: overdigo/tiny-curl-http3
+    cap_add:
+      - NET_ADMIN
+    entrypoint: ["sleep", "infinity"]
+    networks:
+      - testnet
+    depends_on:
+      - nginx
+
+  netem-client:
+    image: alpine:latest
+    network_mode: "service:client"
+    cap_add:
+      - NET_ADMIN
+    command: >
+      sh -c "apk add --no-cache iproute2 &&
+             sleep infinity"
+    depends_on:
+      - client
+
+networks:
+  testnet:
+    driver: bridge
